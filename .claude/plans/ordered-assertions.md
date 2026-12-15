@@ -1,5 +1,5 @@
 > [!NOTE]
-> Last revision: 2026-12-14 — JSON and YAML parts committed on `feat/ordered-assertions`, local trials run. Hostile documents tested, memory measured.
+> Last revision: 2026-12-15 — released in testify v2.9.0 (#192). swag, loads, runtime and spec migrated to `enable/go-yaml`.
 
 # Semantic and ordered YAML assertions, based on go-yaml
 
@@ -107,19 +107,21 @@ The [prototype](./ordered-assertions-prototype/ord.go.txt) compares events. The 
    1. ✅ swag: `fixtures_test`, `yamlutils`, `loading`. Replace both helpers, fix `yamlutils/ordered_map_test.go:110`
    2. ✅ spec, loads, runtime, which import `enable/yaml` today
    3. ✅ List each test that changes verdict, and why
-5. 📝 Review with Fred, then pull requests
-6. 🔍 Later: an assertion on comments or layout, if a real use case appears [🧪]
+5. ✅ Review with Fred, then pull requests: testify #192, released as v2.9.0
+6. ✅ Consumers migrated to testify v2.9.0 and `enable/go-yaml`
+   1. ✅ swag #267: helpers removed, `fixtures_test` only loads fixtures; two self-comparing tests fixed
+   2. ✅ loads: `fmts` tests go through `YAMLDoc` instead of the deprecated `YAMLToJSON`, with `JSONEqOrdered`
+   3. ✅ runtime: `yamlpc` keeps `YAMLEqT`; the producer promises no key order
+   4. ✅ spec: import switch only
+7. 🔍 Later: an assertion on comments or layout, if a real use case appears [🧪]
 
 ## Actions
 
-1. ⚠️ Fred: review `feat/ordered-assertions`
-2. 📝 When go-yaml v0.0.6 is out: bump `enable/go-yaml/go.mod`, remove the `replace` from `go.work`,
-   and add the nested key documents to `parse_test.go` (they never end with v0.0.5)
-3. 📝 Decide the order of the pull requests
-4. ♥️ Reduce the memory of YAML assertions (parked, see the appendix) [⚡]
-5. ♥️ go-yaml: rendering nested block mappings with an anchor or a tag and comments is cubic in depth (parked)
+1. ♥️ `JSONEq` on nodes, bypassing the Go codec (parked: heavily used, needs care)
+2. ♥️ Reduce the memory of YAML assertions (parked, see the appendix) [⚡]
+3. ♥️ go-yaml: rendering nested block mappings with an anchor or a tag and comments is cubic in depth (parked)
 
-On hold until the review: `feat/enable-go-yaml`, `fix/enable-import-paths`, `fix/colors-test-cache`. None is pushed.
+`fix/colors-test-cache`: merged, unreleased
 
 ## Achievements
 
@@ -130,6 +132,10 @@ On hold until the review: `feat/enable-go-yaml`, `fix/enable-import-paths`, `fix
 - ✅ Semantic `YAMLEq*`, `YAMLEqOrdered*`, options, `mergekeys` flag (2026-12-14) ⭐⭐
 - ✅ Local trials on copies of swag, spec, loads and runtime (2026-12-14): no test changes verdict after the import switch.
   With both swag helpers replaced, only `TestYAMLEqOrdered` fails, as it should.
+- ✅ go-yaml v0.0.6 bump, YAML compared with `parser.Walk` one document at a time (2026-12-14) ⭐⭐ [⚡]
+- ✅ testify v2.9.0 released, with `enable/go-yaml/v2.9.0` as that module's first tag (2026-12-15)
+- ✅ Consumers migrated: swag, loads, runtime, spec (2026-12-15) ⭐⭐
+  Ordered assertions where the code promises an order (`BytesToJSON`), plain `YAMLEq` where it does not (`YAMLProducer`).
 
 ## Appendix: known difficulties
 
