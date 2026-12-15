@@ -1,0 +1,176 @@
+// Prototype: one comparer over a neutral event stream, three sources.
+package ord
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strconv"
+
+	"github.com/go-openapi/go-yaml/ast"
+	"github.com/go-openapi/go-yaml/parser"
+	v3 "go.yaml.in/yaml/v3"
+)
+
+type Kind uint8
+
+const (
+	Scalar Kind = iota
+	Key
+	MapStart
+	MapEnd
+	SeqStart
+	SeqEnd
+)
+
+type Event struct {
+	Kind  Kind
+	Type  string
+	Value string
+	Line  int
+}
+
+func (e Event) String() string {
+	return [...]string{"", "key ", "{", "}", "[", "]"}[e.Kind] + e.Type + " " + e.Value
+}
+
+func Compare(want, got []Event) string {
+	type frame struct{ name string; idx int; seq bool }
+	var st []frame
+	path := func() string {
+		p := "$"
+		for _, f := range st { if f.seq { p += "[" + strconv.Itoa(f.idx) + "]" } else { p += "." + f.name } }
+		return p
+	}
+	val := func() { if n := len(st); n > 0 && st[n-1].seq { st[n-1].idx++ } }
+	for i := range max(len(want), len(got)) {
+		if i >= len(want) { return path() + ": unexpected " + got[i].String() }
+		if i >= len(got) { return path() + ": missing " + want[i].String() }
+		w, g := want[i], got[i]
+		if w.Kind == Key && len(st) > 0 { st[len(st)-1].name = w.Value }
+		if w.Kind != g.Kind || w.Type != g.Type || w.Value != g.Value {
+			return fmt.Sprintf("%s: expected %s (line %d), got %s (line %d)", path(), w, w.Line, g, g.Line)
+		}
+		switch w.Kind {
+		case Scalar: val()
+		case MapStart: st = append(st, frame{})
+		case SeqStart: st = append(st, frame{seq: true})
+		case MapEnd, SeqEnd: st = st[:len(st)-1]; val()
+		}
+	}
+	return ""
+}
+
+func GoYAML(src []byte, opts ...parser.Option) ([]Event, error) {
+	f, err := parser.ParseBytes(src, opts...)
+	if err != nil { return nil, err }
+	var out []Event
+	for _, d := range f.Docs {
+		if d.Body == nil { continue }
+		if err := ast.ExpandAliases(d.Body); err != nil { return nil, err }
+		if err := ast.FoldMerges(d.Body); err != nil { return nil, err }
+		out = goyaml(out, d.Body)
+	}
+	return out, nil
+}
+
+func goyaml(out []Event, n ast.Node) []Event {
+	n = ast.Unwrap(n)
+	if n == nil { return append(out, Event{Type: "null"}) }
+	line := 0
+	if tk := n.GetToken(); tk != nil { line = int(tk.Position.Line) }
+	switch x := n.(type) {
+	case ast.MapNode:
+		out = append(out, Event{Kind: MapStart, Line: line})
+		for k, v := range x.MapRange() {
+			name, kind := ast.KeyName(k)
+			_ = kind
+			out = append(out, Event{Kind: Key, Value: name, Line: line})
+			out = goyaml(out, v)
+		}
+		return append(out, Event{Kind: MapEnd, Line: line})
+	case *ast.SequenceNode:
+		out = append(out, Event{Kind: SeqStart, Line: line})
+		for _, v := range x.Values { out = goyaml(out, v) }
+		return append(out, Event{Kind: SeqEnd, Line: line})
+	case ast.ScalarNode:
+		return append(out, Event{Type: norm(x.GetValue()), Value: fmt.Sprint(x.GetValue()), Line: line})
+	}
+	return append(out, Event{Type: n.Type().String(), Value: n.String(), Line: line})
+}
+
+func norm(v any) string {
+	switch v.(type) {
+	case nil: return "null"
+	case string: return "string"
+	case bool: return "bool"
+	case float64, float32: return "float"
+	}
+	return "int"
+}
+
+func V3(src []byte) ([]Event, error) {
+	dec := v3.NewDecoder(bytes.NewReader(src))
+	var out []Event
+	for {
+		var n v3.Node
+		if err := dec.Decode(&n); err == io.EOF { return out, nil } else if err != nil { return nil, err }
+		out = v3node(out, &n)
+	}
+}
+
+func v3node(out []Event, n *v3.Node) []Event {
+	switch n.Kind {
+	case v3.DocumentNode: return v3node(out, n.Content[0])
+	case v3.AliasNode: return v3node(out, n.Alias)
+	case v3.MappingNode:
+		out = append(out, Event{Kind: MapStart, Line: n.Line})
+		for i := 0; i < len(n.Content); i += 2 {
+			out = append(out, Event{Kind: Key, Value: n.Content[i].Value, Line: n.Content[i].Line})
+			out = v3node(out, n.Content[i+1])
+		}
+		return append(out, Event{Kind: MapEnd, Line: n.Line})
+	case v3.SequenceNode:
+		out = append(out, Event{Kind: SeqStart, Line: n.Line})
+		for _, c := range n.Content { out = v3node(out, c) }
+		return append(out, Event{Kind: SeqEnd, Line: n.Line})
+	}
+	var v any
+	_ = n.Decode(&v)
+	return append(out, Event{Type: norm(v), Value: fmt.Sprint(v), Line: n.Line})
+}
+
+func JSON(src []byte) ([]Event, error) {
+	dec := json.NewDecoder(bytes.NewReader(src))
+	dec.UseNumber()
+	var out []Event
+	var value func() error
+	value = func() error {
+		tok, err := dec.Token()
+		if err != nil { return err }
+		switch t := tok.(type) {
+		case json.Delim:
+			open, cl := MapStart, MapEnd
+			if t == '[' { open, cl = SeqStart, SeqEnd }
+			out = append(out, Event{Kind: open})
+			for dec.More() {
+				if t == '{' {
+					k, err := dec.Token()
+					if err != nil { return err }
+					out = append(out, Event{Kind: Key, Value: k.(string)})
+				}
+				if err := value(); err != nil { return err }
+			}
+			if _, err := dec.Token(); err != nil { return err }
+			out = append(out, Event{Kind: cl})
+		case nil: out = append(out, Event{Type: "null"})
+		case json.Number: out = append(out, Event{Type: "number", Value: t.String()})
+		default: out = append(out, Event{Type: norm(tok), Value: fmt.Sprint(tok)})
+		}
+		return nil
+	}
+	if err := value(); err != nil { return nil, err }
+	if _, err := dec.Token(); err != io.EOF { return nil, fmt.Errorf("trailing data: %v", err) }
+	return out, nil
+}

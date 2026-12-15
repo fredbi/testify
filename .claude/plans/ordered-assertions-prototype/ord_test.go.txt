@@ -1,0 +1,14 @@
+package ord
+import ("testing";"github.com/go-openapi/go-yaml/parser")
+func TestProbe(t *testing.T){
+ for _,c:=range [][3]string{
+  {"order","a: 1\nb:\n  x: 1\n  y: 2","a: 1\nb:\n  y: 2\n  x: 1"},{"flow vs block","a: [1, {b: 2}]","a:\n  - 1\n  - b: 2 # c"},
+  {"value","a:\n  - 1\n  - c: x","a:\n  - 1\n  - c: y"},{"missing","a: 1\nb: 2","a: 1"},{"quoted","a: \"x\"","a: x"},{"string vs int","a: \"1\"","a: 1"},
+  {"alias","a: &a {p: 1}\nb: *a","a: {p: 1}\nb: {p: 1}"},{"merge","a: &a {p: 1}\nb: {<<: *a, q: 2}","a: {p: 1}\nb: {q: 2, p: 1}"},{"hash in string","a: \"x #y\"","a: \"x #z\""},{"2nd doc","a: 1\n---\nb: 1","a: 1\n---\nb: 2"}}{
+  w,e1:=GoYAML([]byte(c[1]),parser.WithMergeKeys()); g,e2:=GoYAML([]byte(c[2]),parser.WithMergeKeys()); a:=Compare(w,g)
+  w,e3:=V3([]byte(c[1])); g,e4:=V3([]byte(c[2])); b:=Compare(w,g)
+  t.Logf("%-15s go-yaml: %q %v %v\n%34s %q %v %v",c[0],a,e1,e2,"v3:",b,e3,e4)
+ }
+ for _,c:=range [][3]string{{"order",`{"a":1,"b":2}`,`{"b":2,"a":1}`},{"empty",`{"a":1}`,``},{"trunc",`{"a":1,"b":2}`,`{"a":1`},{"bigint",`9007199254740993`,`9007199254740992`}}{
+  w,_:=JSON([]byte(c[1])); g,e:=JSON([]byte(c[2])); t.Logf("JSON %-8s %q err=%v",c[0],Compare(w,g),e) }
+}
