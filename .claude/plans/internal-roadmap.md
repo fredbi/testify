@@ -1,183 +1,224 @@
 > [!NOTE]
-> Last revision: 2026-08-23 — opened just after v2.7.0
+> Last revision: 2026-12-21 — after v2.9.1. Every other plan is now in `archives/`; this is the only live plan.
 
 # Internal roadmap
 
 ## Summary
 
-The library is essentially done. The API is stable since v2.4, the assertion surface covers the ground we set out to
-cover (140 assertions across 19 domains), the fork's premises — zero dependencies, generics, codegen, no mock —
-all hold. From here the project moves slowly and on purpose.
+The initial plans are done. Since the fork started (v2.0, October 2025) we shipped 26 releases. The library has 146
+assertions in 20 domains and 1,168 generated variants. It has zero dependencies, generics, codegen, opt-in synctest,
+leak checks, options on `New`, and semantic and ordered JSON/YAML comparison. All go-openapi repos and go-swagger use it.
 
-What remains is maintenance (patch releases, quarterly upstream sweeps, dependency and CI hygiene), one mechanical
-release, and exactly **two topics worth a design round**: reviving test suites, and an option channel for the
-forward form (of which the configurable diff hunk size would be the first user).
+What is left fits in three short lists:
 
-This is the internal companion to `docs/doc-site/project/maintainers/ROADMAP.md`. That one announces; this one records
-what we actually think, including the parts we would not put in an announcement.
+1. **Overdue chores:** the November upstream sweep never ran, and the ledger and public roadmap are stale.
+2. **Two pieces of work:** the codegen safety rail for emitted generic methods, and the go1.27 floor once go1.28 ships.
+3. **One feature:** the test-suite survey, which is tentative for v2.10 in March 2027.
+
+Everything else is parked under "enhancements" and waits for real demand.
+
+This plan is the internal companion to `docs/doc-site/project/maintainers/ROADMAP.md`. The public page announces
+plans; this one records what we think of them.
 
 ## Context
 
-v2.7.0 shipped in August 2026 (generic forward methods on go1.27, `ErrorNotContains`, six failure-message fixes).
-Publicly announced next steps: **v2.8** end of September, go1.26+ required; **v2.9** by end of 2026, tentative, on
-test suites. Nothing else is planned this year beyond patches.
+The August 2026 revision planned v2.8 (go1.26 floor), v2.9 (test suites), an option channel and the codegen rail. In
+practice:
 
-"Mostly complete" is not a reason to stop paying attention. The August upstream sweep found four inherited bugs and
-two of our own, all in failure messages nobody had looked at closely. The quarterly sweep earns its keep.
+- v2.8.0 (2026-09-07) shipped both the go1.26 floor and the option channel (`WithHunkSize`). The option channel was
+  marked "no release target" and shipped first anyway.
+- v2.9.0 (2026-12-14) shipped `enable/go-yaml`, `JSONEqOrdered*` and `YAMLEqOrdered*`, driven by swag's buggy ordered
+  helpers. The work was not on the August plan. It took the v2.9 slot, so test suites moved to v2.10 in the public roadmap.
+- The codegen safety rail is only half done: the source side has shipped, the emit side has not.
+
+Archived plans, for reference:
+
+| Plan | Outcome |
+|---|---|
+| `archives/collect-failnow-cancel-split.md` | ✅ `CollectT.FailNow` is tick-only, `Cancel`/`Cancelf` added — v2.5 |
+| `archives/synctest-async-assertions.md` | ✅ `WithSynctest*` wrappers — v2.5 |
+| `archives/fdleak-macos.md` | ✅ darwin `NoFileDescriptorLeak` with a `Kind` enum — v2.5 |
+| `archives/collectT-interface-tb-interop.md` | ⛔ parked; listed under "Dropped endeavors" on the public roadmap |
+| `archives/generic-forward-methods.md` | ✅ 110 go1.27 generic methods per package — v2.7.0 |
+| `archives/ordered-assertions.md` (+ prototype) | ✅ `enable/go-yaml`, ordered assertions, consumers migrated — v2.9.0 |
+| `archives/webhook-announcements-rollout.md` | ✅ all 15 PRs merged (checked 2026-12-21) |
+| `archives/upstream-*` (4 files) | Sweeps of 2026-02, 2026-04 and 2026-08; open items carried over below |
+
+The `fred/plans` branch also keeps six January documents that were already gone from this folder:
+`v3-roadmap.md`, `error-aware-assertions.md`, `ecosystem-libraries.md`, `COMPETITIVE_ANALYSIS.md`,
+`new-safety-features.md`, `hugo-search-improvements.md`. Most of their ideas shipped (`JSONUnmarshalAsT`,
+`YAMLUnmarshalAsT`, `NoGoRoutineLeak`, `NoFileDescriptorLeak`, exported spew/difflib in `internal/tools`). Two did
+not: `Result[T]` / `EventuallyT` (superseded by the dropped `Must` helper) and `JSONPointerT`, listed under
+enhancements below.
 
 ## Trajectory
 
 1. Maintenance
    > The default state. Nothing here needs a decision.
 
-   1. 📝 Patch releases as bugs surface
-   2. 📝 Quarterly upstream sweep — next **November 2026**
-   3. 📝 Dependency bumps, CI hygiene, doc-site upkeep
+   1. ⚠️ Upstream sweep, overdue since November 2026
+   2. ⚠️ Ledger and public roadmap catch-up [📚]
+   3. 📝 Patch releases as bugs surface; dependency bumps; doc-site upkeep
+   4. 📝 Housekeeping: stale branches and worktrees [🛠️]
 
-2. 📝 v2.8 — go1.26+ floor (September 2026)
-   > Mechanical. Drops go1.25, which lets the `//go:build go1.26` guard on `ErrorAsType`/`NotErrorAsType` disappear
-   > and their assertions fold back into the default files.
+2. 📝 Codegen safety rail, emit side [🛠️]
+   > Small and self-contained. Can ship in any release.
 
-3. 🔍 v2.9 — revive test suites (tentative, December 2026)
-   > The one real feature left. Undecided in shape, not in appetite.
+3. 📝 go1.27 floor, once go1.28 is out (expected February 2027)
+   > Mechanical. Drops the `//go:build go1.27` guard on the forward files. Fred decided on this in December (decision 10 of the
+   > ordered-assertions plan).
 
-4. 🧪 An option channel for the forward form, with diff hunk size as its first user
-   > Design settled (options on the `Assertions` receiver, discovered by type assertion). **No release target:**
-   > spare-time work, picked up when there is room. Value stays low; the design is the interesting part.
+4. 🔍 v2.10 — revive test suites (tentative, March 2027)
+   > The only real feature left. The approach is settled: survey our own harnesses first. The shape is not.
 
-5. ⚠️ Carried-over debt: the codegen toolchain safety rail
+5. ♥️ Enhancements, parked until someone asks
+   > Performance of the document comparers, a few upstream design candidates, JSONPointer.
 
 ## Actions
 
-### 🔍 Reviving test suites (v2.9, tentative)
+### ⚠️ 1. Upstream sweep (overdue)
 
-We dropped `suite` from the fork on purpose. It was plagued with issues upstream and the design did not offer
-anything worth salvaging: reflection-based test discovery, a `suite.Suite` embedded struct doing pseudo-inheritance,
-and a lifecycle whose failure modes keep generating upstream bug reports — #1781 (skipping in `BeforeTest` still runs
-`AfterTest`), #1723 / #1802 / #1877 (panics when a `WithStats` suite skips early), #1503 (subtest panic), #1836
-(synctest), #1109 (parallel sub-tests).
+- The PAT works again (`gh api rate_limit`: 5,000/h on 2026-12-21). The August blocker is gone.
+- Scope: everything active on stretchr/testify since 2026-08-23, plus the August leftovers that were never ledgered.
+- Keep the August method: reproduce every bug claim against our code in a scratch module before writing a verdict.
+- Output: a new `upstream-prs-catalog-2026-12-XX.md`, then the ledger update below.
 
-Of those seven, three are still open (#1781, #1836, #1109), three were closed without a merge (#1723, #1802, #1503),
-and one was actually fixed (#1877, merged May 2026). That ratio is the argument: the design keeps producing reports
-faster than they get resolved.
+### ⚠️ 2. Ledger and public roadmap catch-up [📚]
 
-**Upstream will not guide this design.** Not as a starting point, not as a checklist of features to match. The
-material we have is better and closer to hand: the go-openapi repos are full of ad-hoc test harnesses, written over
-years by people solving real problems in a hurry. That bunch is diverse and largely undocumented, which is exactly
-what makes it worth reading.
+`docs/doc-site/usage/TRACKING.md`:
 
-The study, when we get to it:
+- None of the 13 August items has a row: #1563, #1930, #1929, #1928, #1910, #1903, #1919, #1893, #1832, #1652, #1654,
+  #1934, #1892. Add them with their verdicts after the sweep.
+- #1945 (`Must`) still reads "🔍 Monitoring". Fred dropped it on 2026-09-07; move it to "Informational (Not Implemented)".
+- The review line still reads "last review: August 2026, next review: November 2026".
+- Recount all four summary tables after any row change.
 
-1. Survey the harnesses across the go-openapi repos — table drivers, fixture loaders, golden-file comparators,
-   per-suite temp dirs and servers, the setup/teardown shapes people reinvented.
-2. Sort them: what recurs, what is repo-specific, what is a workaround for something the assertion library should
-   have offered.
-3. Isolate the patterns worth generalising. The suite API, if there is one, falls out of that — a shape we can show
-   three existing harnesses collapsing into, not a shape borrowed from elsewhere.
+`docs/doc-site/project/maintainers/ROADMAP.md`:
 
-What we already believe, to be confirmed or dropped by the survey:
+- "Upstream Tracking" still reads "next review: April 2026" and "38 upstream PRs and issues". Both are two sweeps old.
+- The v2.9 entry lists go-yaml only; add `JSONEqOrdered` / `YAMLEqOrdered`.
+- Add the go1.27 floor once a release is picked for it.
 
-- **Valued:** lifecycle hooks (setup/teardown at suite and test level) and per-test isolation.
-- **Disliked:** reflection-based discovery — the part that makes `go test -run` behave oddly and defeats IDE
-  navigation.
-- **Constraint:** generics, zero dependencies, no reflection magic. Explicit registration over discovery.
-- **Weak signal so far:** the [GitHub discussion](https://github.com/go-openapi/testify/discussions/75) ranged from
-  "yes, I want playwright" (a misunderstanding) to "no, suites are a pain". Our own repos are the better witness.
+### 📝 3. Codegen safety rail, emit side [🛠️]
 
-If the survey turns up no pattern worth generalising, that is a result too, and v2.9 can carry something else.
+- v2.6 shipped the source side: `verifyGuardedFilesLoaded` in `codegen/internal/scanner/buildtags.go` returns
+  `ErrGuardedFileDropped` and names the `GOTOOLCHAIN` to rerun with.
+- The emit side is still open. `codegen/internal/generator/render.go:25` formats every file with `imports.Process`, which
+  uses the `go/parser` of the running toolchain. Below go1.27 that parser rejects a generic method, and line 28 wraps the
+  bare "method must have no type parameters" with nothing about the toolchain.
+- Fix: probe once before rendering whether the toolchain parses a generic method, or detect the error and wrap it with the same
+  `GOTOOLCHAIN=go1.27.0` hint. A test can use the probe-skip that `TestExecute` already has (`7f32ae7`).
+- The go1.27 floor (item 4) removes the trigger but not the class: the next language change will hit the same path.
 
-### 🧪 Configurable diff hunk size (upstream #1878) — unscheduled
+### 📝 4. go1.27 floor
 
-Not attached to v2.8 or v2.9. Spare-time work, no deadline; the design below is settled enough to pick up cold.
+- When go1.28 is out: `go 1.27.0` in every `go.mod`, drop the guard, so `assert_forward_go127.go` merges into
+  `assert_forward.go` (same for `require`).
+- Update `ForwardGoBuild` and `GenericMethodsGoBuild` in `codegen/internal/model/buildtags.go` so a generic assertion no
+  longer gets a guard. Keep the partition machinery: a future go1.28 guard needs it.
+- Docs: the `goversion` badges on method rows and the go1.26 caveat in `metrics.md` go away.
+- Same pattern as v2.8, which folded the go1.26 `ErrorAsType` files back.
 
-Upstream proposes a global setting for the context size of `GetUnifiedDiffString`. We hardcode it:
-`internal/assertions/diff.go` builds the `difflib.UnifiedDiff` literal with `Context: 1`.
+### 🔍 5. Test suites (v2.10, tentative)
 
-The interest is not the feature, it is where it lands. **An assertion has no option channel, by design.** Every
-assertion is `func Name(t T, args…, msgAndArgs ...any) bool`, and codegen derives all 8 variants from exactly that
-shape. A global setter (the `colors.Enable` precedent) is documented "not intended for concurrent use" and would race
-under `t.Parallel()`; hijacking `msgAndArgs` is already in the public ROADMAP's dropped endeavors; `…WithOptions`
-variants would multiply the matrix across 140 assertions.
+Unchanged since August; nothing has started. We dropped upstream `suite` on purpose, because reflection discovery and
+pseudo-inheritance kept producing bug reports (#1781, #1836, #1109 still open upstream).
 
-#### Fred's design: options on the forward form only
+1. Survey the ad-hoc harnesses across the go-openapi repos: table drivers, fixture loaders, golden files, per-suite temp
+   dirs and servers, setup/teardown shapes.
+2. Sort them: recurring, repo-specific, or a workaround for something the assertion library should offer.
+3. Design only from what recurs. The test of a design: three existing harnesses collapse into it.
 
-Carry the options on the `Assertions` receiver, and let the assertion discover them by type-asserting on `t`:
+Constraints we already hold: generics, zero dependencies, explicit registration, no reflection discovery. Lifecycle hooks
+and per-test isolation are the parts people value.
 
-- `New()` hydrates an options value on the `Assertions` it returns;
-- `Assertions` exposes `ApplyOptions(o *Options)`, which copies its settings onto the options the assertion is about
-  to use;
-- an assertion that has an option to honour does `if applier, ok := t.(interface{ ApplyOptions(*Options) }); ok`.
-  A successful assertion means `t` is an `Assertions`, not a bare `*testing.T`, and the settings apply.
+If the survey finds nothing worth generalising, we write that down and v2.10 carries something else. swag's
+`fixtures_test` is a good first exhibit: v2.9 already shrank it to fixture loading only.
 
-This accepts the asymmetry deliberately: `assert.New(t).Equal(…)` can be configured, `assert.Equal(t, …)` keeps the
-defaults forever. That is the right trade — the package-level form stays exactly what it is today, and nothing in the
-variant matrix grows.
+### 📝 6. Housekeeping [🛠️]
 
-**The funnel is narrow enough to make this cheap.** `diff()` has three call sites, all in `equal.go`: `EqualValues`
-(l.160), `EqualExportedValues` (l.250), and `failWithDiff` (l.291), which is itself reached from `Equal` (l.46) and
-`EqualT` (l.75). So four assertions in total, and one function to thread the option through.
+- `must-helper` branch and `.worktrees/feat/must-helper`: dropped on 2026-09-07. Delete both.
+- `perf/difflib` (2026-01-13, one unmerged commit of difflib benchmarks): keep the numbers somewhere if useful, then delete.
+- `dev/claude-setup` (2026-02-24, "archived claude setup"): check it holds nothing `fred/plans` lacks, then delete.
+- `fred/plans`: mirror this cleanup (`archives/`), and move the six January documents into `archives/` too.
 
-#### Two things to get right before writing it
+### ♥️ 7. Enhancements, parked
 
-1. **Forward methods pass `a.T`, not `a`.** Generated today:
+From the ordered-assertions work [⚡]:
 
-       return assertions.Equal(a.T, expected, actual, msgAndArgs...)
+- `JSONEq` on `doctree` nodes instead of decoding into Go values. Fred agrees, but `JSONEq` is used everywhere. Settle
+  the behaviour changes first: numbers past float64 precision would differ, and so would repeated keys.
+- Compare event by event and build nodes only at the first difference. The lab measured 22 MB against 192 MB for one 5.6 MB
+  YAML document (`walkEvents`, uncommitted, `lab/yaml-walk` worktree in the go-yaml repo).
+- Shrink `doctree.Node`: `Items` and `Entries` are never both set. It is public through the yaml stubs.
+- go-yaml: rendering nested block mappings with anchors, tags and comments is cubic in depth.
+- An assertion on YAML comments or layout. Only if a real use case appears [🧪].
 
-   so the `t` an assertion receives is the inner `*testing.T` and the type assertion can never succeed. The forward
-   templates have to pass the receiver itself. `*Assertions` embeds `T`, so it satisfies `T` — the change is one line
-   per forward template.
+From the August sweep (design candidates; decide during the next sweep):
 
-2. **Passing `a` silently breaks the `H` check.** `T` declares only `Errorf`; `Helper()` lives in the separate `H`
-   interface. `Assertions` embeds the *interface* `T`, so `*Assertions` has no `Helper()` in its method set and
-   `if h, ok := t.(H); ok` stops firing inside every assertion. Nothing fails loudly — the reported caller line just
-   moves. `Assertions` needs an explicit `Helper()` forwarding to the inner `T` at the same time.
+- #1563 — `*AssertionFunc` as type aliases. Check how it reads next to the `require` override in `assertion_types.gotmpl`.
+- #1930 — space before `file:line` so IDEs turn it into a link. Cheap, visible every day [🎨].
+- #1929 — a `Comparer` interface for `Equal`. With options on `New` it now has a natural home.
+- #1928 — unordered nested slices in JSON. Overlaps the `doctree` comparer, which could ignore sequence order behind a flag.
+- #1910 — OSS-Fuzz. We fuzz spew and `doctree` locally; ask whether we want continuous coverage [🏁].
 
-Also to settle: `assertion_types.gotmpl` re-exports what `internal/assertions` exports, so an exported `Options` type
-would surface as `assert.Options` unless the template excludes it. Keeping the type inside `internal/` is what stops
-anyone outside the module implementing the interface by accident — a property worth preserving on purpose.
+Doc-only, cheap [📚]: #1903 (`Zero` is unrelated to `omitempty`/`omitzero`), #1919/#1893 (`EventuallyWith` goroutine
+and `FailNow`; v2.5's `Cancel` split changed the answer), #1832 (`New(t)` docs, now with options and generic methods).
 
-**Value, honestly:** low. One upstream issue, nobody in our ecosystem has asked, and `Context: 1` is a deliberate
-terse default. The design is worth writing down because it is the first option channel the library would have, not
-because hunk size deserves one. If it gets built, build it for the channel and let hunk size be its first user.
+Investigations [🔍]:
 
-### ⚠️ Codegen toolchain safety rail (carried over from v2.6)
+- #1652/#1654 — `Eventually` never runs the condition; `Never` passes when the timeout beats the condition. Our
+  `pollCondition` was rewritten around `context.Context`, so probably gone. Not yet reproduced.
+- #1892 — retract `stretchrcom/testify`. Check we carry no such legacy path.
+- #1934 — YAML numerics: settled for `enable/go-yaml` (an int and a float differ, decision 8 of the ordered-assertions
+  plan). `enable/yaml` keeps its mixed behaviour (`0x10` = `16`, `1` ≠ `1.0`). Only a ledger row is missing.
 
-Hard-fail when the codegen toolchain sits below a `//go:build go1.N` guard it would emit. Detection must be textual,
-since a too-old toolchain drops the file before the scanner sees it.
-
-Two reasons now, not one:
-
-- codegen must observe guarded *source* files (the original v2.6 reason);
-- since v2.7, codegen must also **parse what it emits**. `x/tools/imports` formats every generated file with the
-  `go/parser` of the running toolchain, and before go1.27 that parser rejects a generic method. A maintainer on
-  go1.26 running `go generate` gets a bare "method must have no type parameters" with nothing pointing at the cause.
-
-Small, self-contained, and it stops the next person losing an afternoon. Good candidate to fold into any release.
-
-### 📝 Standing chores
-
-- **Regenerate the GitHub PAT.** The `ghp_` token in `GH_TOKEN` returns 401; the August sweep ran anonymously at
-  60 requests/hour, enough for lists but not for comment threads or review state.
-- Open buckets from the August sweep (`.claude/plans/upstream-prs-catalog-2026-08-23.md`): five design candidates
-  (#1563 `*AssertionFunc` aliases, #1930 IDE-linkable `file:line`, #1929 `Comparer` interface, #1928 unordered
-  nested slices, #1910 OSS-Fuzz), four cheap doc wins (#1903, #1919/#1893, #1832), three open questions
-  (#1652/#1654 `Eventually`/`Never` semantics, #1934 YAML numerics, #1892 module retraction).
+From January: `JSONPointerT` — type-safe deep assertions via RFC 6901 pointers. No user has asked for it.
 
 ## Achievements
 
-Recorded per release in the plans they came from; this document tracks what is still ahead.
+### Releases
 
-- ✅ v2.7.0 (August 2026) — `.claude/plans/generic-forward-methods.md`, `.claude/plans/upstream-prs-catalog-2026-08-23.md`
+| Release | Date | Content | |
+|---|---|---|---|
+| v2.0 | 2025-10 | Zero dependencies (spew, difflib internalized), optional YAML via `enable/yaml`, relint | ⭐⭐⭐ |
+| v2.1 | 2026-01-02 | All assertions generated from `internal/assertions`; doc site; deprecated API removed | ⭐⭐⭐ |
+| v2.2 | 2026-01-24 | Generics (`T` assertions), `Kind`, `SortedT`; colorized output via `enable/colors`; benchmarks | ⭐⭐ |
+| v2.3 | 2026-02-09 | Extensible `Assertions`, `JSONMarshalAsT` family, `NoGoRoutineLeak` | ⭐⭐ |
+| v2.4 | 2026-02-25 | API frozen; `NoFileDescriptorLeak` (Linux); `Eventually` with context, `Consistently`; migration tool | ⭐⭐ |
+| v2.5 | 2026-04-26 | synctest; `CollectT.Cancel`; fd leaks on macOS; `InEpsilonSymmetric`; `Blocked`; redactors; spew/difflib exported | ⭐⭐ |
+| v2.6 | 2026-06-25 | `//go:build` guards in codegen; `ErrorAsType` (go1.26) | ⭐⭐ |
+| v2.7 | 2026-08-23 | Generic forward methods (go1.27); `ErrorNotContains`; six failure-message fixes | ⭐⭐⭐ |
+| v2.8 | 2026-09-07 | Options on `New`, `WithHunkSize`; go1.26 floor | ⭐⭐ |
+| v2.9 | 2026-12-14 | `enable/go-yaml`; semantic `YAMLEq`; `JSONEqOrdered*`, `YAMLEqOrdered*`; `Empty` fix | ⭐⭐⭐ |
+| v2.9.1 | 2026-12-21 | `TESTIFY_COLORIZED` busts the test cache; Hugo 0.172 / Relearn 9.6 | |
 
-## Appendix: what "mostly complete" rules out
+### Assessment
 
-Worth writing down so it is not re-litigated every sweep:
+- **Zero dependencies held for 14 months.** No exception in the root module. The `enable/` pattern absorbed both YAML
+  libraries and colors ⭐⭐⭐
+- **Codegen paid off.** A new assertion costs one function and an `Examples:` block; codegen derives 8 variants, their
+  tests and the doc page. `assert` and `require` export the same functions in every release (301 each today). Build guards
+  (v2.6), generic methods (v2.7) and options (v2.8) went in without new templates ⭐⭐⭐
+- **Adoption.** All go-openapi repos (January), go-swagger (March). swag, loads, runtime and spec use the ordered assertions
+  where the code promises an order ⭐⭐⭐
+- **Upstream sweeps found real bugs.** The August sweep fixed four shared bugs and two of our own, all in failure messages.
+  The habit lapsed in November ⭐⭐
+- **Cadence.** Monthly at first, then quarterly from June on purpose. v2.7 and v2.8 shipped ahead of their slots.
+  v2.9 was unplanned and pushed test suites back one release ⭐⭐
+- **Weak spots.** The ledger and the public roadmap fall behind between sweeps; the emit-side codegen rail has waited since
+  v2.6 👎
+
+## Appendix: ruled out
+
+Written down so it is not re-litigated every sweep:
 
 - **`mock` is not coming back.** Stated in the README.
-- **No option-taking assertion signatures.** See the hunk-size analysis above.
-- **No new external dependency in the root module.** Optional features go through the `enable/` pattern.
-- **`NoFieldIsZero`** (#1591/#1601) — prototyped, rejected: the semantics are ambiguous (map keys, `[]byte`, pointer
-  targets, unexported fields, cycles, `time.Time`-style smart zeros) and every pitfall fix adds a knob until it is a
-  struct validator rather than an assertion.
-- **`CollectT` redesign / `testing.TB` interop** (#1862) — studied, parked: `testing.TB.private()` blocks any clean
-  proxy, and the workaround for affected users is a 3-line per-helper adapter.
+- **No option-taking assertion signatures.** Options live on `New` (v2.8); package-level functions read flags and variables.
+- **No new external dependency in the root module.** Optional features go through `enable/`.
+- **`Must` helper** (#1945) — prototyped four forms, dropped 2026-09-07. No correct `assert.Must` exists, and a
+  require-only symbol would break the `assert`/`require` symmetry.
+- **`NoFieldIsZero`** (#1591/#1601) — prototyped, rejected: ambiguous semantics; each fix adds a knob.
+- **`CollectT` redesign / `testing.TB` interop** (#1862) — `testing.TB.private()` blocks a clean proxy; users can write a
+  3-line adapter per helper.
+- **`NoFileDescriptorLeak` on Windows**, and exporting the goroutine leak checker as a `go.uber.org/goleak` replacement.
