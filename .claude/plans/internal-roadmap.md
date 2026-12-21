@@ -1,5 +1,5 @@
 > [!NOTE]
-> Last revision: 2026-12-21 — after v2.9.1. Every other plan is now in `archives/`; this is the only live plan.
+> Last revision: 2026-12-21 — after v2.9.1 and the December upstream sweep (`upstream-prs-catalog-2026-12-21.md`).
 
 # Internal roadmap
 
@@ -11,7 +11,7 @@ leak checks, options on `New`, and semantic and ordered JSON/YAML comparison. Al
 
 What is left fits in three short lists:
 
-1. **Overdue chores:** the November upstream sweep never ran, and the ledger and public roadmap are stale.
+1. **Sweep fixes:** the December sweep found 24 bugs that affect us; the ledger and public roadmap are stale.
 2. **Two pieces of work:** the codegen safety rail for emitted generic methods, and the go1.27 floor once go1.28 ships.
 3. **One feature:** the test-suite survey, which is tentative for v2.10 in March 2027.
 
@@ -56,7 +56,7 @@ enhancements below.
 1. Maintenance
    > The default state. Nothing here needs a decision.
 
-   1. ⚠️ Upstream sweep, overdue since November 2026
+   1. ✅ Upstream sweep (2026-12-21): 24 bugs affect us; fixes planned for v2.9.2 in `december-sweep-fixes.md`
    2. ⚠️ Ledger and public roadmap catch-up [📚]
    3. 📝 Patch releases as bugs surface; dependency bumps; doc-site upkeep
    4. 📝 Housekeeping: stale branches and worktrees [🛠️]
@@ -76,12 +76,14 @@ enhancements below.
 
 ## Actions
 
-### ⚠️ 1. Upstream sweep (overdue)
+### 🔥 1. Fixes from the December sweep (v2.9.2)
 
-- The PAT works again (`gh api rate_limit`: 5,000/h on 2026-12-21). The August blocker is gone.
-- Scope: everything active on stretchr/testify since 2026-08-23, plus the August leftovers that were never ledgered.
-- Keep the August method: reproduce every bug claim against our code in a scratch module before writing a verdict.
-- Output: a new `upstream-prs-catalog-2026-12-XX.md`, then the ledger update below.
+Planned step by step in `december-sweep-fixes.md` (evidence in `upstream-prs-catalog-2026-12-21.md`): seven fix PRs,
+a ledger PR, then the release. The ledger PR also covers item 2 below.
+
+First: our own `Eventually` failure trace, which points at `runtime/asm_amd64.s` on every timeout since v2.2.0. Then
+five false passes, six panics, nine message defects. Three decisions wait for Fred: #1654 (`Never`), #1969 (`JSONEq`
+numbers), yaml/v4.
 
 ### ⚠️ 2. Ledger and public roadmap catch-up [📚]
 
