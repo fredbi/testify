@@ -1,19 +1,19 @@
 > [!NOTE]
-> Last revision: 2026-12-21 — after v2.9.1 and the December upstream sweep (`upstream-prs-catalog-2026-12-21.md`).
+> Last revision: 2027-01-01 — v2.9.2 is released. v2.10 is open as go-openapi/testify#213 and waits.
 
 # Internal roadmap
 
 ## Summary
 
-The initial plans are done. Since the fork started (v2.0, October 2025) we shipped 26 releases. The library has 146
+The initial plans are done. Since the fork started (v2.0, October 2025) we shipped 27 releases. At v2.9.1 the library had 146
 assertions in 20 domains and 1,168 generated variants. It has zero dependencies, generics, codegen, opt-in synctest,
 leak checks, options on `New`, and semantic and ordered JSON/YAML comparison. All go-openapi repos and go-swagger use it.
 
 What is left fits in three short lists:
 
-1. **Sweep fixes:** the December sweep found 24 bugs that affect us; the ledger and public roadmap are stale.
-2. **Two pieces of work:** the codegen safety rail for emitted generic methods, and the go1.27 floor once go1.28 ships.
-3. **One feature:** the test-suite survey, which is tentative for v2.10 in March 2027.
+1. **v2.10:** ready in go-openapi/testify#213. Fred picks the release date.
+2. **Two pieces of work:** the codegen safety rail for emitted generic methods, and the go1.27 floor (v2.12, March 2027).
+3. **Two features, both tentative:** http request helpers (v2.11, February 2027) and test suites (v2.13, April 2027).
 
 Everything else is parked under "enhancements" and waits for real demand.
 
@@ -42,7 +42,8 @@ Archived plans, for reference:
 | `archives/generic-forward-methods.md` | ✅ 110 go1.27 generic methods per package — v2.7.0 |
 | `archives/ordered-assertions.md` (+ prototype) | ✅ `enable/go-yaml`, ordered assertions, consumers migrated — v2.9.0 |
 | `archives/webhook-announcements-rollout.md` | ✅ all 15 PRs merged (checked 2026-12-21) |
-| `archives/upstream-*` (4 files) | Sweeps of 2026-02, 2026-04 and 2026-08; open items carried over below |
+| `archives/december-sweep-fixes.md` | ✅ nine PRs (#199 to #207) — v2.9.2 |
+| `archives/upstream-*` (5 files) | Sweeps of 2026-02, 2026-04, 2026-08 and 2026-12; open items carried over below |
 
 The `fred/plans` branch also keeps six January documents that were already gone from this folder:
 `v3-roadmap.md`, `error-aware-assertions.md`, `ecosystem-libraries.md`, `COMPETITIVE_ANALYSIS.md`,
@@ -56,50 +57,40 @@ enhancements below.
 1. Maintenance
    > The default state. Nothing here needs a decision.
 
-   1. ✅ Upstream sweep (2026-12-21): 24 bugs affect us; fixes planned for v2.9.2 in `december-sweep-fixes.md`
-   2. ⚠️ Ledger and public roadmap catch-up [📚]
+   1. ✅ Upstream sweep (2026-12-21): 24 bugs affect us; fixed in v2.9.2
+   2. ✅ Ledger and public roadmap catch-up [📚]
    3. 📝 Patch releases as bugs surface; dependency bumps; doc-site upkeep
    4. 📝 Housekeeping: stale branches and worktrees [🛠️]
 
-2. 📝 Codegen safety rail, emit side [🛠️]
+2. 🔍 v2.10 — behavior changes, options, yaml/v4 (go-openapi/testify#213)
+   > Built and open. It waits before the release. See `v2.10.md`.
+
+3. 📝 Codegen safety rail, emit side [🛠️]
    > Small and self-contained. Can ship in any release.
 
-3. 📝 go1.27 floor, once go1.28 is out (expected February 2027)
+4. 🔍 v2.11 — http request helpers (tentative, February 2027)
+   > On the public roadmap. No plan yet.
+
+5. 📝 v2.12 — go1.27 floor, once go1.28 is out (March 2027)
    > Mechanical. Drops the `//go:build go1.27` guard on the forward files. Fred decided on this in December (decision 10 of the
    > ordered-assertions plan).
 
-4. 🔍 v2.10 — revive test suites (tentative, March 2027)
-   > The only real feature left. The approach is settled: survey our own harnesses first. The shape is not.
+6. 🔍 v2.13 — revive test suites (tentative, April 2027)
+   > The approach is settled: survey our own harnesses first. The shape is not.
 
-5. ♥️ Enhancements, parked until someone asks
+7. ♥️ Enhancements, parked until someone asks
    > Performance of the document comparers, a few upstream design candidates, JSONPointer.
 
 ## Actions
 
-### 🔥 1. Fixes from the December sweep (v2.9.2)
+### ✅ 1. December sweep and ledger (v2.9.2)
 
-Planned step by step in `december-sweep-fixes.md` (evidence in `upstream-prs-catalog-2026-12-21.md`): seven fix PRs,
-a ledger PR, then the release. The ledger PR also covers item 2 below.
+Nine PRs, #199 to #207; the 2027 public roadmap is #208. Details in `archives/december-sweep-fixes.md`. The ledger is up
+to date, including the August items. Next sweep: March 2027.
 
-First: our own `Eventually` failure trace, which points at `runtime/asm_amd64.s` on every timeout since v2.2.0. Then
-five false passes, six panics, nine message defects. Three decisions wait for Fred: #1654 (`Never`), #1969 (`JSONEq`
-numbers), yaml/v4.
+### 🔍 2. v2.10 (go-openapi/testify#213)
 
-### ⚠️ 2. Ledger and public roadmap catch-up [📚]
-
-`docs/doc-site/usage/TRACKING.md`:
-
-- None of the 13 August items has a row: #1563, #1930, #1929, #1928, #1910, #1903, #1919, #1893, #1832, #1652, #1654,
-  #1934, #1892. Add them with their verdicts after the sweep.
-- #1945 (`Must`) still reads "🔍 Monitoring". Fred dropped it on 2026-09-07; move it to "Informational (Not Implemented)".
-- The review line still reads "last review: August 2026, next review: November 2026".
-- Recount all four summary tables after any row change.
-
-`docs/doc-site/project/maintainers/ROADMAP.md`:
-
-- "Upstream Tracking" still reads "next review: April 2026" and "38 upstream PRs and issues". Both are two sweeps old.
-- The v2.9 entry lists go-yaml only; add `JSONEqOrdered` / `YAMLEqOrdered`.
-- Add the go1.27 floor once a release is picked for it.
+All the work is done, see `v2.10.md`. Left: merge, then release, when Fred decides.
 
 ### 📝 3. Codegen safety rail, emit side [🛠️]
 
@@ -112,16 +103,18 @@ numbers), yaml/v4.
   `GOTOOLCHAIN=go1.27.0` hint. A test can use the probe-skip that `TestExecute` already has (`7f32ae7`).
 - The go1.27 floor (item 4) removes the trigger but not the class: the next language change will hit the same path.
 
-### 📝 4. go1.27 floor
+### 📝 4. go1.27 floor (v2.12)
 
 - When go1.28 is out: `go 1.27.0` in every `go.mod`, drop the guard, so `assert_forward_go127.go` merges into
   `assert_forward.go` (same for `require`).
 - Update `ForwardGoBuild` and `GenericMethodsGoBuild` in `codegen/internal/model/buildtags.go` so a generic assertion no
   longer gets a guard. Keep the partition machinery: a future go1.28 guard needs it.
 - Docs: the `goversion` badges on method rows and the go1.26 caveat in `metrics.md` go away.
+- `JSONEqT`, `JSONMarshalAsT` and `JSONUnmarshalAsT` then accept options on every supported toolchain. Decide whether
+  `WithJSONNumber` should become the default.
 - Same pattern as v2.8, which folded the go1.26 `ErrorAsType` files back.
 
-### 🔍 5. Test suites (v2.10, tentative)
+### 🔍 5. Test suites (v2.13, tentative)
 
 Unchanged since August; nothing has started. We dropped upstream `suite` on purpose, because reflection discovery and
 pseudo-inheritance kept producing bug reports (#1781, #1836, #1109 still open upstream).
@@ -134,22 +127,21 @@ pseudo-inheritance kept producing bug reports (#1781, #1836, #1109 still open up
 Constraints we already hold: generics, zero dependencies, explicit registration, no reflection discovery. Lifecycle hooks
 and per-test isolation are the parts people value.
 
-If the survey finds nothing worth generalising, we write that down and v2.10 carries something else. swag's
+If the survey finds nothing worth generalising, we write that down and v2.13 carries something else. swag's
 `fixtures_test` is a good first exhibit: v2.9 already shrank it to fixture loading only.
 
 ### 📝 6. Housekeeping [🛠️]
 
-- `must-helper` branch and `.worktrees/feat/must-helper`: dropped on 2026-09-07. Delete both.
+- ✅ Merged worktrees and the `must-helper` branch are gone (checked 2027-01-01). `.worktrees` keeps `plans` and `v2.10`.
 - `perf/difflib` (2026-01-13, one unmerged commit of difflib benchmarks): keep the numbers somewhere if useful, then delete.
 - `dev/claude-setup` (2026-02-24, "archived claude setup"): check it holds nothing `fred/plans` lacks, then delete.
-- `fred/plans`: mirror this cleanup (`archives/`), and move the six January documents into `archives/` too.
+- ✅ `fred/plans` mirrors this folder (2027-01-01). It also keeps the six January documents, in `archives/`.
 
 ### ♥️ 7. Enhancements, parked
 
 From the ordered-assertions work [⚡]:
 
-- `JSONEq` on `doctree` nodes instead of decoding into Go values. Fred agrees, but `JSONEq` is used everywhere. Settle
-  the behaviour changes first: numbers past float64 precision would differ, and so would repeated keys.
+- `JSONEq` on `doctree` nodes by default. v2.10 does it with `WithJSONNumber(true)` only, to keep existing tests passing.
 - Compare event by event and build nodes only at the first difference. The lab measured 22 MB against 192 MB for one 5.6 MB
   YAML document (`walkEvents`, uncommitted, `lab/yaml-walk` worktree in the go-yaml repo).
 - Shrink `doctree.Node`: `Items` and `Entries` are never both set. It is public through the yaml stubs.
@@ -167,13 +159,11 @@ From the August sweep (design candidates; decide during the next sweep):
 Doc-only, cheap [📚]: #1903 (`Zero` is unrelated to `omitempty`/`omitzero`), #1919/#1893 (`EventuallyWith` goroutine
 and `FailNow`; v2.5's `Cancel` split changed the answer), #1832 (`New(t)` docs, now with options and generic methods).
 
+Settled since [✅]: #1652 (v2.9.2), #1654 (v2.10), #1934 and #1373 (won't do).
+
 Investigations [🔍]:
 
-- #1652/#1654 — `Eventually` never runs the condition; `Never` passes when the timeout beats the condition. Our
-  `pollCondition` was rewritten around `context.Context`, so probably gone. Not yet reproduced.
 - #1892 — retract `stretchrcom/testify`. Check we carry no such legacy path.
-- #1934 — YAML numerics: settled for `enable/go-yaml` (an int and a float differ, decision 8 of the ordered-assertions
-  plan). `enable/yaml` keeps its mixed behaviour (`0x10` = `16`, `1` ≠ `1.0`). Only a ledger row is missing.
 
 From January: `JSONPointerT` — type-safe deep assertions via RFC 6901 pointers. No user has asked for it.
 
@@ -194,6 +184,7 @@ From January: `JSONPointerT` — type-safe deep assertions via RFC 6901 pointers
 | v2.8 | 2026-09-07 | Options on `New`, `WithHunkSize`; go1.26 floor | ⭐⭐ |
 | v2.9 | 2026-12-14 | `enable/go-yaml`; semantic `YAMLEq`; `JSONEqOrdered*`, `YAMLEqOrdered*`; `Empty` fix | ⭐⭐⭐ |
 | v2.9.1 | 2026-12-21 | `TESTIFY_COLORIZED` busts the test cache; Hugo 0.172 / Relearn 9.6 | |
+| v2.9.2 | 2027-01-01 | Fixes from the December sweep: async traces, false passes, panics, failure messages | ⭐⭐ |
 
 ### Assessment
 
@@ -208,7 +199,7 @@ From January: `JSONPointerT` — type-safe deep assertions via RFC 6901 pointers
   The habit lapsed in November ⭐⭐
 - **Cadence.** Monthly at first, then quarterly from June on purpose. v2.7 and v2.8 shipped ahead of their slots.
   v2.9 was unplanned and pushed test suites back one release ⭐⭐
-- **Weak spots.** The ledger and the public roadmap fall behind between sweeps; the emit-side codegen rail has waited since
+- **Weak spots.** The emit-side codegen rail has waited since
   v2.6 👎
 
 ## Appendix: ruled out
@@ -220,6 +211,8 @@ Written down so it is not re-litigated every sweep:
 - **No new external dependency in the root module.** Optional features go through `enable/`.
 - **`Must` helper** (#1945) — prototyped four forms, dropped 2026-09-07. No correct `assert.Must` exists, and a
   require-only symbol would break the `assert`/`require` symmetry.
+- **`time.Time` exception in `EqualExportedValues`** (#1373) — decided 2027-01-01: why this type and not another one?
+- **Opposite of `PanicsWithErrorIs`** — its meaning is awkward, as for `PanicsWithError` and `PanicsWithValue`.
 - **`NoFieldIsZero`** (#1591/#1601) — prototyped, rejected: ambiguous semantics; each fix adds a knob.
 - **`CollectT` redesign / `testing.TB` interop** (#1862) — `testing.TB.private()` blocks a clean proxy; users can write a
   3-line adapter per helper.

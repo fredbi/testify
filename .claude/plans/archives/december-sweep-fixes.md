@@ -1,5 +1,6 @@
 > [!NOTE]
-> Last revision: 2026-12-21 — planned, nothing started. Pick up item by item in a later session.
+> Last revision: 2027-01-01 — PR 1 to PR 9 are merged (go-openapi/testify#199 to #207). v2.9.2 has all its fixes.
+> Finished: the 2027 roadmap is merged (#208) and v2.9.2 is tagged (`3a55cc5`). The decisions left open are in `v2.10.md`.
 
 # December sweep fixes (v2.9.2)
 
@@ -32,24 +33,26 @@ how to reproduce the bug again, as a failing test, before the fix.
    `go test -tags safe ./internal/spew/`.
 5. Commit messages: load the `commit-messages` skill. Proposed titles are given per step; the body names the upstream
    number as `Refers to stretchr/testify#NNNN`.
-6. Add each upstream number to `TRACKING.md` in the ledger PR (section 8), not in the fix PRs. One place, one recount.
+6. Each fix PR adds its own upstream numbers to `TRACKING.md` and recounts (Fred, 2026-12-31). The ledger PR
+   (section 8) keeps the rest: already-fixed items, August items, review dates, `ROADMAP.md`.
 
 ## Trajectory
 
-1. 📝 PR 1 — async: failure trace, tick ≤ 0, typed-nil condition, example race
-2. 📝 PR 2 — spew: TinyGo, safe-mode tests and CI leg, stable map keys, trailing commas
-3. 📝 PR 3 — collections and comparisons: dropped messages, false pass, panics, `%q`
-4. 📝 PR 4 — equality: `EqualExportedValues` false pass and cycles, pointer and uint messages
-5. 📝 PR 5 — http: status ranges, false pass on bad requests, lost queries
-6. 📝 PR 6 — panic: `PanicsWithValue` on uncomparable values
-7. 📝 PR 7 — numbers and time: `InEpsilonSlice` messages and eager formatting, `WithinDuration` saturation
-8. 📝 PR 8 — ledger: `TRACKING.md`, `ROADMAP.md`
-9. 📝 Release v2.9.2
-10. 🔍 Decisions for v2.10: #1654, #1969, yaml/v4; candidates
+1. ✅ PR 1 — async: failure trace, tick ≤ 0, typed-nil condition, example race
+2. ✅ PR 2 — spew: TinyGo, safe-mode tests and CI leg, stable map keys, trailing commas
+3. ✅ PR 3 — collections and comparisons: dropped messages, false pass, panics, `%q`
+4. ✅ PR 4 — equality: `EqualExportedValues` false pass and cycles, pointer and uint messages
+5. ✅ PR 5 — http: status ranges, false pass on bad requests, lost queries
+6. ✅ PR 6 — panic: `PanicsWithValue` on uncomparable values
+7. ✅ PR 7 — numbers and time: `InEpsilonSlice` messages and eager formatting, `WithinDuration` saturation
+8. ✅ PR 8 — ledger: `TRACKING.md`, `ROADMAP.md`
+9. ✅ PR 9 — rescan: `FileNotExists`, `DirNotExists`, `EqualValues`
+10. ✅ Roadmap 2027 (go-openapi/testify#208), then release v2.9.2
+11. ✅ Decisions for v2.10: #1654, #1969, yaml/v4; candidates (see `v2.10.md`)
 
 ## Actions
 
-### 📝 PR 1 — async (branch `fix/async-failure-report`)
+### ✅ PR 1 — async (branch `fix/async-failure-report`)
 
 The highest priority item: it touches every `Eventually` failure since v2.2.0.
 
@@ -105,7 +108,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
   Then `go generate ./...`. Grep the other usage blocks in `async.go` for shared state once more.
 - Title: `doc(async): make the EventuallyWith example race-free`
 
-### 📝 PR 2 — spew (branch `fix/spew-tinygo-and-diffs`)
+### ✅ PR 2 — spew (branch `fix/spew-tinygo-and-diffs`)
 
 **2.1 Give the safe-mode tests their own expectation** (ours; prerequisite for 2.2)
 
@@ -159,7 +162,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
   context lines should change.
 - Title: `fix(diff): keep unchanged map and slice entries out of the diff`
 
-### 📝 PR 3 — collections and comparisons (branch `fix/collection-messages-and-panics`)
+### ✅ PR 3 — collections and comparisons (branch `fix/collection-messages-and-panics`)
 
 **3.1 Expand `msgAndArgs` in 8 `Fail` calls** — #1977
 
@@ -205,7 +208,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
 - Fix: `%#v` (through `truncatingFormat` where the value can be long). Test with an `int` key and a `string` key.
 - Title: `fix(assert): print non-string values with %#v in collection messages`
 
-### 📝 PR 4 — equality (branch `fix/equal-exported-values`)
+### ✅ PR 4 — equality (branch `fix/equal-exported-values`)
 
 **4.1 Keep nil map values in `EqualExportedValues`** — #1972 (false pass)
 
@@ -238,7 +241,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
   switch there. Leave `[]uint{0x6a4}` (Go's `%#v`; the spew diff already prints decimal).
 - Title: `fix(assert): print unsigned integers in decimal in mixed-type failures`
 
-### 📝 PR 5 — http (branch `fix/http-assertions`)
+### ✅ PR 5 — http (branch `fix/http-assertions`)
 
 **5.1 Accept every 2xx and 3xx** — #1959, test rows from #1997
 
@@ -262,7 +265,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
 - Test: `/search?lang=en` with nil values; `/hello?lang=en` plus `name=World`; same with `#sec`.
 - Title: `fix(assert): keep existing query parameters in HTTP assertions`
 
-### 📝 PR 6 — panic (branch `fix/panics-with-value`)
+### ✅ PR 6 — panic (branch `fix/panics-with-value`)
 
 **6.1 `PanicsWithValue` on uncomparable values** — #2010
 
@@ -273,7 +276,7 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
 - Test: `[]int`, `map[string]int`, a struct with an `any` field holding a slice; equal and unequal for each.
 - Title: `fix(assert): compare uncomparable panic values in PanicsWithValue`
 
-### 📝 PR 7 — numbers and time (branch `fix/number-messages`)
+### ✅ PR 7 — numbers and time (branch `fix/number-messages`)
 
 **7.1 `InEpsilonSlice` keeps the caller's message on type and length failures** — #2002
 
@@ -295,9 +298,9 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
   "delta must not be negative" message. Upstream's patch fits.
 - Title: `fix(assert): handle saturated time differences in WithinDuration`
 
-### 📝 PR 8 — ledger (branch `doc/tracking-december-2026`)
+### ✅ PR 8 — ledger (branch `doc/tracking-december-2026`)
 
-- `docs/doc-site/usage/TRACKING.md`: one row per upstream number fixed in PRs 1-7; "checked, not affected" rows for the
+- `docs/doc-site/usage/TRACKING.md`: "checked, not affected" rows for the
   13 already-fixed items; rows for the 13 August items never ledgered (#1563, #1930, #1929, #1928, #1910, #1903,
   #1919, #1893, #1832, #1652, #1654, #1934, #1892); #1945 (`Must`) to "Informational (Not Implemented)".
   Review line: last December 2026, next March 2027. Recount all four summary tables (memory: `tracking-md-counts`).
@@ -305,13 +308,13 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
   items"); v2.9 entry adds `JSONEqOrdered` / `YAMLEqOrdered`; v2.9.2 if the timeline lists patches.
 - Title: `doc: record the December 2026 upstream review in TRACKING.md`
 
-### 📝 Release v2.9.2
+### ✅ Release v2.9.2
 
 - Announce in the release notes: the `Eventually` trace fix first; then false passes, then panics.
 - Mention the one visible change in diffs (2.4): trailing commas on maps and slices.
 - `enable/*` modules need a tag only if they changed (none planned).
 
-### 🔍 Decisions for Fred (v2.10, not v2.9.2)
+### ✅ Decided by Fred for v2.10 (2027-01-01, see `ROADMAP.md`)
 
 1. **#1654 — should `Never` fail when no check completed?** Reproduced: a true condition sleeping 300 ms passes
    `Never(…, 50ms, 10ms)` (`async.go:631`). Recommendation: fail with "condition never completed before the deadline",
@@ -323,6 +326,27 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
    the YAML test table through it, or keep v3 and point users at `enable/go-yaml`. No recommendation yet: run the table
    first.
 
+### 🔍 Rescan of 2026-12-31 (upstream #2034 to #2057)
+
+24 new items since 2026-12-21, nothing merged upstream. 17 touch `assert`; the rest is mock, suite and CI.
+Every behaviour case was run on `master` at `d2e0123`. The two bugs go to PR 9 (v2.9.2), the rest waits for v2.10.
+
+Bugs that affect us:
+
+- **#2036** `FileNotExists` / `DirNotExists` pass on any `os.Lstat` error (`file.go`). Reproduced: the file exists in a
+  directory with mode 000, and `FileNotExists` passes. Upstream fails on every error but `os.IsNotExist`. That is too
+  strict for `ENOTDIR` (`/etc/passwd/x`): the file cannot exist there, so keep passing.
+- **#2040** `EqualValues(97, "a")` passes, `EqualValues("a", 97)` fails, `NotEqualValues(97, "a")` fails
+  (`ObjectsAreEqualValues`, `object.go`). Go converts an integer to a string as a rune. `[]byte` and `[]rune` against
+  `string` must keep passing.
+
+Performance candidates: #2042 (`Greater`, `Positive`… format the message on success), #2044 and #2056
+(`ElementsMatch`), #2049 (`Equal` on scalars), #2050 (`CallerInfo`, failures only).
+
+Design: #2034 (`NotNil` fails on non-nillable types; broke 7 of 20 downstream projects), #2053 (diff before the values).
+
+Not affected: #2037/#2038, #2045/#2046/#2047, #2051, #2054, #2055, and the older #1925 (not in the catalog).
+
 ### ♥️ Candidates for v2.10
 
 - `PanicsWithErrorIs` (PR #1353): `errors.Is` on the panic value; one function in `panic.go`.
@@ -332,7 +356,80 @@ The highest priority item: it touches every `Eventually` failure since v2.2.0.
 
 ## Achievements
 
-(empty — nothing started)
+### PR 1 — async (2026-12-31, seven commits, go-openapi/testify#199)
+
+Differences with the plan:
+
+- The poller returns its outcome and `runPoller` reports on the outer `t`, after the bubble. No `CallerInfo()` capture.
+  This also fixes a bug the sweep missed: under `WithSynctest`, a failing `assert.*` stopped the test, because
+  `synctest.Test` calls `t.FailNow()` when the inner `t` has failed.
+- #1652 wording: "still running at the deadline" was dropped. With a timeout multiple of the tick, a fast check on the
+  last tick got that message too. The message now appears only when the last check succeeds after the deadline.
+- `Never` / `Consistently` with a cancelled parent: "polling interrupted before the timeout: context canceled". This
+  message does not keep the old prefix; add it to the release notes.
+- `CallerInfo` skips files in a directory named `assertions`, so the trace tests are in `internal/assertions/tracetests`.
+- Added after Fred's review: all async assertions run the condition at least once, as the godoc promised. An expired
+  timeout could skip the first check. This closes #1652.
+- `waitFor <= 0` now fails at once with "timeout must be positive" (Fred, 2026-12-31). `Never` and `Consistently` used
+  to pass there: add it to the release notes. #1654 is only about slow conditions with a valid timeout.
+
+### PR 2 — spew (2026-12-31, seven commits, go-openapi/testify#200)
+
+Differences with the plan:
+
+- New bug, not in the sweep: a map keyed by a struct, an interface or a pointer, in an unexported field, made
+  `assert.Equal` panic and abort the binary (`Interface()` in `newValuesSorter`). Fixed in its own commit.
+- 2.3 also covers arrays of structs or interfaces (random order even when exported) and unexported `time.Time` keys.
+- CI: a small dedicated job. A second call to the shared workflow would upload artifacts under the same names. The job
+  is not a required check until Fred adds it to the branch protection.
+- 2.4: three expected diffs moved, in `diff_test.go` and `enable/colors`. No test in `swag` or `runtime` matches on it.
+- TinyGo itself is not installed here: only the build tag is tested.
+
+`go generate ./...` and `go test work` need a `go.work` at `go 1.26.0`; it is gitignored and was missing.
+
+### PR 3 — collections and comparisons (2026-12-31, seven commits, go-openapi/testify#201, worktree `.worktrees/collections`)
+
+- 3.1 to 3.5 are done. 3.2 follows the length check that Fred approved.
+- Extra commit: `IsIncreasing` and its variants printed `cannot compare type "reflect.Value" and "reflect.Value"`.
+- 3.4: the keys of a `map[any]V` are compared by their dynamic type, so `Subset(map[string]int{"a": 1}, map[any]int{"a": 1})`
+  passes. It panicked before.
+- `TRACKING.md`: 47 implemented, 60 total.
+
+### PR 4 — equality (2026-12-31, five commits, go-openapi/testify#202, worktree `.worktrees/equality`)
+
+- 4.1 to 4.4 are done. `TRACKING.md`: 51 implemented, 64 total.
+- 4.2 covers pointers only (approved by Fred). Slices and maps that contain themselves keep the "stopped recursing"
+  error, because `%#v` overflows the stack on them.
+- Follow-up, not scheduled: `Equal` crashes the test binary on two different slices that each contain themselves
+  (`fmt` stack overflow in `formatUnequalValues`).
+- Follow-up, not scheduled: `EqualExportedValues` returns an error on a linked list of 400 nodes (depth limit).
+- Follow-up, not scheduled: `EqualExportedValues` treats a typed nil in an `any` struct field as a plain `nil`.
+
+### PR 5 — http (2026-12-31, four commits, go-openapi/testify#203, worktree `.worktrees/http`)
+
+- 5.1, 5.2 and 5.3 are done. `TRACKING.md`: 54 implemented, 67 total.
+- 5.3 appends the values to the raw query of the URL, so its parameters keep their order and encoding.
+
+### PR 6 — panic (2026-12-31, two commits, go-openapi/testify#204, worktree `.worktrees/panics`)
+
+- 6.1 is done, with `reflect.Value.Comparable` instead of upstream's recover. `TRACKING.md`: 55 implemented, 68 total.
+
+### PR 7 — numbers and time (2026-12-31, five commits, go-openapi/testify#205, worktree `.worktrees/numbers`)
+
+- 7.1, 7.2 and 7.3 are done. `TRACKING.md`: 57 implemented, 70 total.
+- Extra commit: `InEpsilonSlice` and `InDeltaMapValues` printed the internal options when called through `assert.New`.
+
+### PR 8 — ledger (2026-12-31, one commit, go-openapi/testify#206, worktree `.worktrees/ledger`)
+
+- `TRACKING.md`: new table "Checked, Not Affected" (15 rows); 57 implemented, 15 monitoring, 101 total. The unaffected
+  cases were run again on the code of PR 7.
+- #1903 no longer exists upstream; #1759 replaces it. `ROADMAP.md` no longer repeats the counts.
+
+### PR 9 — rescan (2027-01-01, three commits, go-openapi/testify#207, worktree `.worktrees/false-passes`)
+
+- `FileNotExists` / `DirNotExists` fail on `os.Lstat` errors, except not-exist and `ENOTDIR`.
+- `ObjectsAreEqualValues` returns false when only one value is a number.
+- `TRACKING.md`: 14 new rows, 115 in total.
 
 ## Appendix: risks
 
